@@ -11,7 +11,7 @@ html,body{height:100%;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif
 :root{--bg:#faf7f1;--white:#fff;--black:#111;--gray:#8e8e93;--gray-light:#f0f0f0;--gray-border:#e2e2e2;--gray-mid:#d0d0d0;--nav-active:#ebebeb;--blue:#b5d9fa;--blue-bg:#daeeff;--blue-chat:#eaf2ff;--chat-ai:#f1f1f1;--green:#defee5;--green-b:#cbedd3;--orange:#ffedd8;--orange-b:#fad7b5;--red:#ffcdcf;--red-b:#dda5a7;--dark:#1a1a1a;--resource:#f5f5f5;--resource-b:#ddd;--new-dot:#ef4444;--new-card:#fffdf5;--new-border:#f0e0a0;--purple:#ede9fe;--purple-b:#c4b5fd;--purple-dark:#7c3aed;}
 .app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
 /* TOPBAR */
-.topbar{height:46px;background:var(--white);border-bottom:1px solid var(--gray-border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0;gap:10px}
+.topbar{position:relative;z-index:210;height:46px;background:var(--white);border-bottom:1px solid var(--gray-border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0;gap:10px}
 .logo{font-size:18px;letter-spacing:-.3px;color:var(--black);flex-shrink:0}
 .demo-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .demo-label{font-size:10px;color:var(--gray);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
@@ -356,7 +356,7 @@ function projHasNew(pid){var p=gp(pid);return p.tracks.some(t=>trackHasNew(t.id)
 // ── CONTROLS
 function setRole(r){S.role=r;['admin','member'].forEach(x=>document.getElementById('btn-'+x).className='tb'+(r===x?' active':''));renderNav();renderContent();}
 function setPlan(p){S.plan=p;['pro','free'].forEach(x=>document.getElementById('btn-'+x).className='tb'+(p===x?' active':''));renderContent();}
-function setMode(m){S.mode=m;['existing','new'].forEach(x=>document.getElementById('btn-'+x).className='tb'+(m===x?' active':''));if(m==='new'){S.selectedEntry=null;S.activeTrack='urc';S.activeView='home';renderNav();renderContent();showWelcome();}else{renderNav();renderContent();}}
+function setMode(m){S.mode=m;if(m==='existing'){var ob=document.getElementById('ob-slot');if(ob)ob.innerHTML='';}['existing','new'].forEach(x=>document.getElementById('btn-'+x).className='tb'+(m===x?' active':''));if(m==='new'){S.selectedEntry=null;S.activeTrack='urc';S.activeView='home';renderNav();renderContent();showWelcome();}else{renderNav();renderContent();}}
 // ── NAV
 function renderNav(){
   var h='<div class="nav-label">Projects</div>';
@@ -421,7 +421,7 @@ function setFilter(f){S.filter=f;var allE=ge();var filterVal2=f==='event'?'EVENT
 function renderDetail(e){
   var ec=S.entryCmts[e.id]||[];
   var cmts=ec.length?ec.map(c=>`<div class="cmt-item">${avt(c.init,24)}<div class="cmt-bubble"><div class="cmt-author">${c.name}</div><div class="cmt-text">${c.text}</div>${c.img?`<img class="cmt-img-prev" src="${c.img}"/>`:''}  <div class="cmt-time">${c.time}</div></div></div>`).join(''):`<div style="font-size:12px;color:var(--gray);margin-bottom:10px">No comments yet.</div>`;
-  var res=e.resources&&e.resources.length?e.resources.map(r=>`<div class="res-row" onclick="window.open('${r.url}','_blank')"><div class="res-icon">${resIcon(r.type)}</div><span class="res-label">${r.label}</span><span style="font-size:11px;color:var(--gray)">↗</span></div>`).join(''):`<div style="font-size:12px;color:var(--gray)">No resources linked.</div>`;
+  var res=e.resources&&e.resources.length?e.resources.map(r=>`<div class="res-row" onclick="toast('Demo link: in LogDoc this opens \u201c${r.label.replace(/'/g,'')}\u201d in ${r.type==='figma'?'Figma':r.type==='gslides'?'Google Slides':r.type==='gdoc'?'Google Docs':'a new tab'}.')"><div class="res-icon">${resIcon(r.type)}</div><span class="res-label">${r.label}</span><span style="font-size:11px;color:var(--gray)">↗</span></div>`).join(''):`<div style="font-size:12px;color:var(--gray)">No resources linked.</div>`;
   var canEdit=S.role==='admin'||e.authorInit==='AB';
   S.newEntries.delete(e.id);S.notifList.forEach(n=>{if(n.entryId===e.id)n.read=true;});renderNav();
   return`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">${stag(e.status)}<div style="display:flex;gap:6px">${canEdit?`<button class="edit-btn" onclick="openEdit(${e.id})">Edit</button>`:''}<button class="share-btn" onclick="shareEntry(${e.id})">↗ Share</button></div></div>
@@ -459,8 +459,32 @@ function renderAI(){
   var msgs=!S.aiMsgs.length?`<div class="ai-sug"><div class="ai-sug-lbl">Suggested</div>${['Was this flow tested?','Who still needs to approve?','All handoffs this quarter','What changed last week?'].map(q=>`<button class="ai-chip" onclick="sendAI('${q}')">${q}</button>`).join('')}</div>`:`<div class="ai-msgs">${S.aiMsgs.map(m=>m.r==='u'?`<div class="ai-mu">${m.t}</div>`:`<div class="ai-ma">${m.t}</div>`).join('')}</div>`;
   return h+`<div class="ai-body" id="ai-body">${msgs}</div><div class="ai-inp-row"><input class="ai-input" id="ai-inp" placeholder="Ask anything…" onkeydown="if(event.key==='Enter')sendAIInp()"/><button class="ai-send" onclick="sendAIInp()">→</button></div></div>`;
 }
-function sendAI(t){S.aiMsgs.push({r:'u',t});renderContent();setTimeout(()=>{S.aiMsgs.push({r:'a',t:AI_RESP[t]||'Based on entries in this track, work has been progressing well with a clear decision trail.'});renderContent();var b=document.getElementById('ai-body');if(b)b.scrollTop=b.scrollHeight;},700);}
-function sendAIInp(){var i=document.getElementById('ai-inp');if(i&&i.value.trim())sendAI(i.value.trim());}
+function escH(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
+var MIDX={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function dnum(d){var p=String(d).split(' ');return (MIDX[p[0]]||0)*100+(parseInt(p[1])||0);}
+function projEntries(){var p=gp(S.activeProject);var out=[];(p?p.tracks:[]).forEach(t=>(entries[t.id]||[]).forEach(e=>out.push(Object.assign({trackName:t.name},e))));return out.sort((a,b)=>dnum(b.date)-dnum(a.date));}
+function fmtList(list,max){max=max||4;return list.slice(0,max).map(e=>'• '+escH(e.title)+' <span style="color:#8e8e93">('+escH(e.trackName)+', '+escH(e.date)+')</span>').join('<br>')+(list.length>max?'<br>…and '+(list.length-max)+' more.':'');}
+function answerAI(q){
+  if(AI_RESP[q])return AI_RESP[q];
+  var t=q.toLowerCase(), all=projEntries(), p=gp(S.activeProject), pname=p?p.name:'this project';
+  var byType=s=>all.filter(e=>e.status===s);
+  var has=(...w)=>w.some(x=>t.includes(x));
+  var words=t.replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>3&&!['what','when','where','which','with','that','this','there','have','does','about','were','decision','decide','decided','chose','choose','pick','picked','research','test','tested','handoff','handoffs','event','events','happened','anything'].includes(w));
+  var match=e=>words.some(w=>(e.title+' '+(e.desc||'')).toLowerCase().includes(w));
+  var pick=l=>{var m=l.filter(match);return m.length?m:l;};
+  if(has('approv','sign off','signoff','sign-off','pending'))return AI_RESP['Who still needs to approve?'];
+  if(has('stakeholder','who is on','team','owner','who works','people'))return p&&p.stakeholders.length?'Stakeholders on '+escH(pname)+': '+p.stakeholders.map(s=>escH(s.name)).join(', ')+'.':'No stakeholders added to '+escH(pname)+' yet.';
+  if(has('handoff','hand off','handed')){var l=pick(byType('HANDOFF'));return l.length?l.length+' handoff'+(l.length>1?'s':'')+' in '+escH(pname)+':<br>'+fmtList(l):'No handoffs logged in '+escH(pname)+' yet.';}
+  if(has('test','research','usability','user','interview','study')){var l=pick(byType('RESEARCH'));return l.length?'Research in '+escH(pname)+':<br>'+fmtList(l)+(l[0].desc?'<br><br>Key finding: '+escH(l[0].desc.split('\n')[0]):''):'No research logged in '+escH(pname)+' yet.';}
+  if(has('decision','decide','decided','why','chose','choose')){var l=pick(byType('DECISION'));return l.length?'Decisions in '+escH(pname)+':<br>'+fmtList(l)+(l.find(e=>e.desc)?'<br><br>Latest reasoning: '+escH(l.find(e=>e.desc).desc):''):'No decisions logged in '+escH(pname)+' yet.';}
+  if(has('hackathon','event','workshop')){var l=pick(byType('EVENT'));return l.length?'Events in '+escH(pname)+':<br>'+fmtList(l):'No events logged in '+escH(pname)+' yet.';}
+  if(has('last week','recent','latest','changed','new','update','summar','status','progress'))return all.length?'Latest in '+escH(pname)+':<br>'+fmtList(all,3):'Nothing logged in '+escH(pname)+' yet.';
+  var hits=all.filter(match);
+  if(hits.length)return 'I found '+hits.length+' related entr'+(hits.length>1?'ies':'y')+' in '+escH(pname)+':<br>'+fmtList(hits);
+  return 'I couldn\'t find anything about that in '+escH(pname)+' yet. Try asking about handoffs, decisions, research, approvals or what changed recently.';
+}
+function sendAI(t){S.aiMsgs.push({r:'u',t:escH(t)});renderContent();setTimeout(()=>{S.aiMsgs.push({r:'a',t:answerAI(t)});renderContent();var b=document.getElementById('ai-body');if(b)b.scrollTop=b.scrollHeight;},700);}
+function sendAIInp(){var i=document.getElementById('ai-inp');if(i&&i.value.trim()){var v=i.value.trim();i.value='';sendAI(v);}}
 // ── ILLUSTRATIONS
 function illEmpty(){return`<svg width="130" height="100" viewBox="0 0 130 100" fill="none"><rect x="15" y="15" width="100" height="70" rx="8" stroke="#111" stroke-width="2"/><line x1="30" y1="38" x2="100" y2="38" stroke="#111" stroke-width="2" stroke-linecap="round"/><line x1="30" y1="52" x2="85" y2="52" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><line x1="30" y1="65" x2="70" y2="65" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><circle cx="22" cy="38" r="5" stroke="#111" stroke-width="1.5"/><path d="M20 38l1.5 1.5L24 36" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="52" r="5" stroke="#111" stroke-width="1.5"/><circle cx="22" cy="65" r="5" stroke="#111" stroke-width="1.5"/><path d="M40 88 Q55 80 70 88 Q85 96 100 88" stroke="#111" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>`;}
 function illDetail(){return`<svg width="90" height="80" viewBox="0 0 90 80" fill="none"><rect x="8" y="8" width="74" height="64" rx="8" stroke="#ccc" stroke-width="1.5" stroke-dasharray="5 3"/><path d="M30 40 L45 28 L60 40" stroke="#ccc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="48" r="4" stroke="#ccc" stroke-width="1.5"/></svg>`;}

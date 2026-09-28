@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogDoc · Interactive Prototype</title>
+<meta name="description" content="LogDoc, a design logbook prototype built with Claude, shown at desktop size in a browser frame. Portfolio project by Abhishek Bora.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:'DM Sans',system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;-webkit-font-smoothing:antialiased;overflow:hidden}
+.stage{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;gap:14px}
+/* The app renders at a fixed 1440 x 860 desktop size and is scaled to fit */
+.win{border-radius:12px;overflow:hidden;background:#fff;border:1px solid #dcdcdc;box-shadow:0 24px 60px -24px rgba(0,0,0,.28),0 4px 14px -6px rgba(0,0,0,.12);flex:none}
+.bar{height:38px;background:#f3f3f3;border-bottom:1px solid #e2e2e2;display:flex;align-items:center;gap:14px;padding:0 14px}
+.dots{display:flex;gap:7px}
+.dots i{width:11px;height:11px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.url{flex:1;max-width:420px;margin:0 auto;height:24px;border-radius:7px;background:#fff;border:1px solid #e2e2e2;font-size:12px;color:#8e8e93;display:flex;align-items:center;justify-content:center;gap:6px}
+.url svg{width:11px;height:11px}
+.spacer{width:47px}
+.view{position:relative;overflow:hidden}
+.view iframe{position:absolute;left:0;top:0;width:1440px;height:860px;border:0;transform-origin:0 0;background:#faf7f1}
+.cap{text-align:center;font-size:12px;color:#8e8e93}
+.cap b{color:#111;font-weight:700}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="win" id="win">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span>
+      <span class="url"><svg viewBox="0 0 12 12" fill="none" stroke="#8e8e93" stroke-width="1.4"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>logdoc.app</span>
+      <span class="spacer"></span></div>
+    <div class="view" id="view"><iframe src="./index.html" title="LogDoc interactive prototype"></iframe></div>
+  </div>
+  <p class="cap"><b>LogDoc</b> · Interactive prototype built with Claude. Click around, log an entry, or ask LogDoc a question.</p>
+</main>
+<script>
+const W = 1440, H = 860, BAR = 38;
+function fit(){
+  const availW = innerWidth - 32, availH = innerHeight - 40 - 34 - BAR;
+  const k = Math.max(.25, Math.min(1, availW / W, availH / H));
+  const view = document.getElementById('view'), ifr = view.querySelector('iframe');
+  view.style.width = (W*k)+'px'; view.style.height = (H*k)+'px';
+  ifr.style.transform = `scale(${k})`;
+  document.getElementById('win').style.width = (W*k+2)+'px';
+}
+addEventListener('resize', fit); addEventListener('load', fit); fit(); setTimeout(fit, 500);
+</script>
+</body>
+</html>
